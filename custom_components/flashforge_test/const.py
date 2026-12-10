@@ -1,6 +1,6 @@
 """Constants for the FlashForge integration."""
 
-DOMAIN = "flashforge"
+DOMAIN = "flashforge_test"
 
 # Configuration keys
 CONF_SERIAL_NUMBER = "serial_number"

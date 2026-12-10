@@ -2,14 +2,14 @@
   "config": {
     "step": {
       "user": {
-        "title": "FlashForge Printer Setup",
+        "title": "FlashForge Printer Setup (Test)",
         "description": "Choose how to configure your FlashForge printer",
         "data": {
           "discovery_mode": "Configuration Mode"
         }
       },
       "discovery": {
-        "title": "Discovering FlashForge Printers",
+        "title": "Discovering FlashForge Printers (Test)",
         "description": "Searching for supported LAN mode printers on your network..."
       },
       "select_printer": {
@@ -54,7 +54,7 @@
     },
     "error": {
       "cannot_connect": "Could not reach the printer. Check that the IP address is correct, the printer is powered on, and LAN mode is enabled.",
-      "invalid_response": "The printer answered, but this integration could not read its response. This is not a network or credential problem — it is a bug. Please report it at https://gitlab.com/GhostTypes/ff-5mp-hass/-/issues and include the Home Assistant log with debug logging enabled for custom_components.flashforge.",
+      "invalid_response": "The printer answered, but this integration could not read its response. This is not a network or credential problem — it is a bug. Please report it at https://gitlab.com/GhostTypes/ff-5mp-hass/-/issues and include the Home Assistant log with debug logging enabled for custom_components.flashforge_test.",
       "invalid_auth": "The printer rejected the serial number or check code. Verify both on the printer's screen (the serial number includes the SN prefix).",
       "no_printers_found": "No FlashForge printers found on the network. Please use manual configuration.",
       "unsupported_printers_found": "Only AD5X, Adventurer 5M, Adventurer 5M Pro, Creator 5, and Creator 5 Pro printers are supported by this integration.",
@@ -72,7 +72,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "FlashForge Options",
+        "title": "FlashForge Options (Test)",
         "description": "Configure options for your FlashForge printer",
         "data": {
           "scan_interval": "Update Interval (seconds)",
@@ -181,8 +181,8 @@
   },
   "notifications": {
     "card_reload": {
-      "title": "FlashForge job card is ready",
-      "message": "The FlashForge Print Job card was just installed or updated. Reload this page (Ctrl+R, or Cmd+R on a Mac) to pick it up - until you do, the card will not appear in the card picker and dashboards already using it will show an error. This is only needed once per update."
+      "title": "FlashForge Test job card is ready",
+      "message": "The FlashForge Print Job (Test) card was just installed or updated. Reload this page (Ctrl+R, or Cmd+R on a Mac) to pick it up - until you do, the card will not appear in the card picker and dashboards already using it will show an error. This is only needed once per update."
     }
   }
 }

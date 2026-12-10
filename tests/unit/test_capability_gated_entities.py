@@ -24,10 +24,10 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge.const import DOMAIN
-from custom_components.flashforge.image import IFS_SLOT_COUNT
-from custom_components.flashforge.image import async_setup_entry as image_setup_entry
-from custom_components.flashforge.sensor import async_setup_entry as sensor_setup_entry
+from custom_components.flashforge_test.const import DOMAIN
+from custom_components.flashforge_test.image import IFS_SLOT_COUNT
+from custom_components.flashforge_test.image import async_setup_entry as image_setup_entry
+from custom_components.flashforge_test.sensor import async_setup_entry as sensor_setup_entry
 
 
 class _FakeCoordinator:

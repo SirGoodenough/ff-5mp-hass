@@ -16,7 +16,7 @@ from tests.ha_mocks import mock_homeassistant
 mock_homeassistant()
 sys.modules["voluptuous"] = MagicMock()
 
-from custom_components.flashforge.config_flow import (
+from custom_components.flashforge_test.config_flow import (
     UnsupportedPrinterError,
     _is_supported_detail,
     _is_supported_discovered_printer,
@@ -123,7 +123,7 @@ async def test_validate_connection_rejects_legacy_printers():
         SimpleNamespace(pid=30, name="Adventurer 4")
     )
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(UnsupportedPrinterError):
             await validate_connection(
                 Mock(),
@@ -146,7 +146,7 @@ async def test_validate_connection_accepts_renamed_5m_by_pid():
         SimpleNamespace(pid=35, name="LegoTech82")
     )
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         result = await validate_connection(
             Mock(),
             {

@@ -30,7 +30,7 @@ from tests.ha_mocks import Store, mock_homeassistant  # noqa: E402
 
 mock_homeassistant()
 
-from custom_components.flashforge import card as card_module  # noqa: E402
+from custom_components.flashforge_test import card as card_module  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -93,7 +93,7 @@ async def test_uses_translated_text_when_available() -> None:
     """The notice follows the user's language like everything else."""
     hass = _hass()
     hass.config.language = "de"
-    prefix = "component.flashforge.notifications.card_reload."
+    prefix = "component.flashforge_test.notifications.card_reload."
     card_module.async_get_translations = AsyncMock(
         return_value={f"{prefix}title": "Titel", f"{prefix}message": "Nachricht"}
     )
@@ -114,7 +114,7 @@ async def test_falls_back_to_english_for_untranslated_language() -> None:
 
     message = card_module.persistent_notification.async_create.call_args.args[1]
     assert "Reload this page" in message
-    assert "component.flashforge" not in message
+    assert "component.flashforge_test" not in message
 
 
 async def test_a_broken_store_does_not_break_setup() -> None:

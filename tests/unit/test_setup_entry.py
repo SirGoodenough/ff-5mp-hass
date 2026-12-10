@@ -13,8 +13,8 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge import async_setup_entry
-from custom_components.flashforge.const import (
+from custom_components.flashforge_test import async_setup_entry
+from custom_components.flashforge_test.const import (
     CONF_CHECK_CODE,
     CONF_OVERRIDE_LED_AVAILABILITY,
     CONF_SCAN_INTERVAL,
@@ -58,9 +58,9 @@ async def _run_setup(entry_options: dict):
     options_sentinel = object()
 
     with (
-        patch("custom_components.flashforge.FiveMClientConnectionOptions", return_value=options_sentinel) as options_cls,
-        patch("custom_components.flashforge.FlashForgeClient", return_value=client) as client_cls,
-        patch("custom_components.flashforge.FlashForgeDataUpdateCoordinator", return_value=coordinator),
+        patch("custom_components.flashforge_test.FiveMClientConnectionOptions", return_value=options_sentinel) as options_cls,
+        patch("custom_components.flashforge_test.FlashForgeClient", return_value=client) as client_cls,
+        patch("custom_components.flashforge_test.FlashForgeDataUpdateCoordinator", return_value=coordinator),
     ):
         result = await async_setup_entry(hass, entry)
 

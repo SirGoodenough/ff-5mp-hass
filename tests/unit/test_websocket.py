@@ -22,8 +22,8 @@ mock_homeassistant()
 
 from flashforge.models import FFGcodeFileEntry, FFGcodeToolData
 
-from custom_components.flashforge.const import DOMAIN
-from custom_components.flashforge.websocket import (
+from custom_components.flashforge_test.const import DOMAIN
+from custom_components.flashforge_test.websocket import (
     ws_file_thumbnail,
     ws_list_entries,
     ws_list_files,
@@ -131,7 +131,7 @@ class TestListEntries:
         hass, _, _ = make_hass()
         connection = make_connection()
 
-        ws_list_entries(hass, connection, {"id": 1, "type": "flashforge/entries"})
+        ws_list_entries(hass, connection, {"id": 1, "type": "flashforge_test/entries"})
 
         assert result_of(connection) == {
             "entries": [{"entry_id": ENTRY_ID, "title": "Workshop AD5X"}]

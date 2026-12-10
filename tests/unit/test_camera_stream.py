@@ -11,7 +11,7 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge import camera_stream
+from custom_components.flashforge_test import camera_stream
 
 pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
 

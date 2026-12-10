@@ -1,6 +1,6 @@
 {
-  "domain": "flashforge",
-  "name": "FlashForge 3D Printer",
+  "domain": "flashforge_test",
+  "name": "FlashForge 3D Printer (Test)",
   "codeowners": ["@GhostTypes"],
   "config_flow": true,
   "dependencies": ["http", "websocket_api"],

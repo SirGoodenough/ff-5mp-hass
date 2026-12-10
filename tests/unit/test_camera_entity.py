@@ -13,7 +13,7 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge.camera import FlashForgeCamera
+from custom_components.flashforge_test.camera import FlashForgeCamera
 
 
 def _build_coordinator(camera_stream_url: str):

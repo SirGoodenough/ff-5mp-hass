@@ -15,7 +15,7 @@ mock_homeassistant()
 
 from homeassistant.exceptions import ServiceValidationError
 
-from custom_components.flashforge.button import (
+from custom_components.flashforge_test.button import (
     RELEASE_TEMP_C,
     RETRACT_FEED_MM_MIN,
     RETRACT_SEGMENT_MM,
@@ -23,8 +23,8 @@ from custom_components.flashforge.button import (
     TOOL_COUNT,
     release_tool_gcode,
 )
-from custom_components.flashforge.button import async_setup_entry as button_setup
-from custom_components.flashforge.const import DOMAIN
+from custom_components.flashforge_test.button import async_setup_entry as button_setup
+from custom_components.flashforge_test.const import DOMAIN
 from flashforge.models.responses import Creator5UploadParams
 
 
@@ -103,7 +103,7 @@ async def test_release_press_uploads_the_job_when_idle(tmp_path, monkeypatch):
         return str(job_dir)
 
     monkeypatch.setattr(
-        "custom_components.flashforge.button.tempfile.mkdtemp",
+        "custom_components.flashforge_test.button.tempfile.mkdtemp",
         _mkdtemp,
     )
     await button_setup(hass, entry, added.extend)

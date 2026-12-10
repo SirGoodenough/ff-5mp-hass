@@ -13,9 +13,9 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge.const import DOMAIN
-from custom_components.flashforge.switch import SWITCHES
-from custom_components.flashforge.switch import async_setup_entry as switch_setup_entry
+from custom_components.flashforge_test.const import DOMAIN
+from custom_components.flashforge_test.switch import SWITCHES
+from custom_components.flashforge_test.switch import async_setup_entry as switch_setup_entry
 
 
 def _switch_by_key(key: str):

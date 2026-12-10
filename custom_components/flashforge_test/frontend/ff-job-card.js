@@ -22,7 +22,7 @@
 const CARD_VERSION = "1.6.2";
 
 console.info(
-  `%c FLASHFORGE-JOB-CARD %c ${CARD_VERSION} `,
+  `%c FLASHFORGE-TEST-JOB-CARD %c ${CARD_VERSION} `,
   "color: white; background: #f7761f; font-weight: 700;",
   "color: #f7761f; background: white; font-weight: 700;"
 );
@@ -72,7 +72,7 @@ function esc(value) {
 
 /** Must match MAX_UPLOAD_BYTES in upload.py; checked here only to fail fast. */
 const MAX_UPLOAD_MB = 500;
-const UPLOAD_URL = "/api/flashforge/upload";
+const UPLOAD_URL = "/api/flashforge_test/upload";
 
 /** A CSS color for a swatch, falling back to a muted tile when unknown. */
 function swatchColor(hex) {
@@ -97,7 +97,7 @@ function swatchColor(hex) {
  * outdated translation degrades one string at a time instead of blanking the
  * card.
  */
-const TRANSLATION_BASE = "/flashforge_frontend/translations";
+const TRANSLATION_BASE = "/flashforge_test_frontend/translations";
 const FALLBACK_LANGUAGE = "en";
 
 /**
@@ -144,7 +144,7 @@ async function loadTableWithRetry(language) {
     } catch (err) {
       if (attempt >= RETRY_DELAYS.length) {
         console.warn(
-          `flashforge-job-card: could not load ${language} translations`,
+          `flashforge-test-job-card: could not load ${language} translations`,
           err
         );
         return null;
@@ -355,7 +355,7 @@ const STYLES = `
 
 class FlashForgeJobCard extends HTMLElement {
   static getConfigElement() {
-    return document.createElement("flashforge-job-card-editor");
+    return document.createElement("flashforge-test-job-card-editor");
   }
 
   static getStubConfig() {
@@ -449,7 +449,7 @@ class FlashForgeJobCard extends HTMLElement {
     this._render();
 
     try {
-      this._data = await this._send({ type: "flashforge/files/list" });
+      this._data = await this._send({ type: "flashforge_test/files/list" });
       this._loaded = true;
       // Drop a selection that the printer no longer lists.
       if (
@@ -479,7 +479,7 @@ class FlashForgeJobCard extends HTMLElement {
       if (file.file_name in this._thumbs) continue;
       try {
         const result = await this._send({
-          type: "flashforge/file/thumbnail",
+          type: "flashforge_test/file/thumbnail",
           file_name: file.file_name,
         });
         this._thumbs[file.file_name] = result.image || null;
@@ -499,7 +499,7 @@ class FlashForgeJobCard extends HTMLElement {
     let prepared;
     try {
       prepared = await this._send({
-        type: "flashforge/job/prepare",
+        type: "flashforge_test/job/prepare",
         file_name: this._selected,
       });
     } catch (err) {
@@ -543,7 +543,7 @@ class FlashForgeJobCard extends HTMLElement {
       // rather than left for the TTL. Both are best effort.
       if (dialog.xhr) dialog.xhr.abort();
       if (dialog.uploadId && !dialog.started) {
-        this._send({ type: "flashforge/upload/discard", upload_id: dialog.uploadId }).catch(
+        this._send({ type: "flashforge_test/upload/discard", upload_id: dialog.uploadId }).catch(
           () => {}
         );
       }
@@ -601,7 +601,7 @@ class FlashForgeJobCard extends HTMLElement {
     if (this._dialog !== dialog) {
       // Closed after the bytes were sent but before the answer: nobody will
       // start this one, so do not wait for the TTL.
-      this._send({ type: "flashforge/upload/discard", upload_id: payload.upload_id }).catch(
+      this._send({ type: "flashforge_test/upload/discard", upload_id: payload.upload_id }).catch(
         () => {}
       );
       return;
@@ -761,13 +761,13 @@ class FlashForgeJobCard extends HTMLElement {
       const result =
         dialog.source === "upload"
           ? await this._send({
-              type: "flashforge/upload/start",
+              type: "flashforge_test/upload/start",
               upload_id: dialog.uploadId,
               leveling: this._leveling,
               material_mappings: [...dialog.mappings.values()],
             })
           : await this._send({
-              type: "flashforge/job/start",
+              type: "flashforge_test/job/start",
               file_name: dialog.file.file_name,
               leveling: this._leveling,
               material_mappings: [...dialog.mappings.values()],
@@ -1311,7 +1311,7 @@ class FlashForgeJobCardEditor extends HTMLElement {
     if (this._entries || !this._hass) return;
     try {
       const result = await this._hass.connection.sendMessagePromise({
-        type: "flashforge/entries",
+        type: "flashforge_test/entries",
       });
       this._entries = result.entries || [];
     } catch (err) {
@@ -1395,8 +1395,8 @@ class FlashForgeJobCardEditor extends HTMLElement {
 // exchanges it. Every call is guarded, so a browser that never swaps registers
 // exactly once.
 const ELEMENTS = [
-  ["flashforge-job-card", FlashForgeJobCard],
-  ["flashforge-job-card-editor", FlashForgeJobCardEditor],
+  ["flashforge-test-job-card", FlashForgeJobCard],
+  ["flashforge-test-job-card-editor", FlashForgeJobCardEditor],
 ];
 
 function defineOnce(name, constructor) {
@@ -1438,8 +1438,8 @@ const registryWatch = setInterval(() => {
 // The card picker reads it synchronously, so there is nothing to await.
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "flashforge-job-card",
-  name: "FlashForge Print Job",
+  type: "flashforge-test-job-card",
+  name: "FlashForge Print Job (Test)",
   description:
     "Browse the files on a FlashForge printer or upload a sliced 3MF, match materials to the Material Station, and start a print.",
   preview: false,

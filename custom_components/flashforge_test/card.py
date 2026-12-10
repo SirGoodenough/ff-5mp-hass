@@ -70,7 +70,7 @@ async def async_register_frontend(hass: HomeAssistant, version: str) -> None:
     #
     # Resolved from this module rather than from the config directory: the dev
     # sandbox reaches the integration through a symlink, and `custom_components/
-    # flashforge` there is not a real path to the card.
+    # flashforge_test` there is not a real path to the card.
     source = str(Path(__file__).parent / "frontend")
     await hass.http.async_register_static_paths(
         [
@@ -130,9 +130,9 @@ async def _async_notify_if_reload_needed(hass: HomeAssistant, version: str) -> N
         hass, hass.config.language, "notifications", {DOMAIN}
     )
     prefix = f"component.{DOMAIN}.notifications.card_reload."
-    title = translations.get(f"{prefix}title") or "FlashForge job card is ready"
+    title = translations.get(f"{prefix}title") or "FlashForge Test job card is ready"
     message = translations.get(f"{prefix}message") or (
-        "The FlashForge Print Job card was just installed or updated. Reload this "
+        "The FlashForge Print Job (Test) card was just installed or updated. Reload this "
         "page (Ctrl+R, or Cmd+R on a Mac) to pick it up - until you do, the card "
         "will not appear in the card picker and dashboards already using it will "
         "show an error. This is only needed once per update."

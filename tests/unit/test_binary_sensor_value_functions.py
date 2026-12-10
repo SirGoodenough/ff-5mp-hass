@@ -17,7 +17,7 @@ sys.path.insert(0, str(project_root))
 from tests.ha_mocks import mock_homeassistant
 mock_homeassistant()
 
-from custom_components.flashforge.binary_sensor import BINARY_SENSORS
+from custom_components.flashforge_test.binary_sensor import BINARY_SENSORS
 from flashforge.models import MachineState
 
 

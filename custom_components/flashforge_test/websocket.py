@@ -7,14 +7,14 @@ Commands rather than entities because a file list is a *request*, not a state: i
 is only interesting while the card is open, it carries per-file metadata far too
 large for entity attributes, and thumbnails are not expressible as state at all.
 
-    flashforge/files/list      list the files on the printer, plus the slots
-    flashforge/file/thumbnail  one file's thumbnail, base64 PNG
-    flashforge/job/prepare     what starting this file would involve
-    flashforge/job/start       start it
-    flashforge/upload/start    send an uploaded 3MF to the printer and start it
-    flashforge/upload/discard  delete an uploaded 3MF the user closed
+    flashforge_test/files/list      list the files on the printer, plus the slots
+    flashforge_test/file/thumbnail  one file's thumbnail, base64 PNG
+    flashforge_test/job/prepare     what starting this file would involve
+    flashforge_test/job/start       start it
+    flashforge_test/upload/start    send an uploaded 3MF to the printer and start it
+    flashforge_test/upload/discard  delete an uploaded 3MF the user closed
 
-The upload itself is an HTTP POST to ``/api/flashforge/upload`` (see
+The upload itself is an HTTP POST to ``/api/flashforge_test/upload`` (see
 upload.py), because a websocket message is the wrong carrier for a file of
 hundreds of megabytes.
 
@@ -109,7 +109,7 @@ async def _async_fetch_files(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [file_to_dict(entry) for entry in entries or []]
 
 
-@websocket_api.websocket_command({vol.Required("type"): "flashforge/entries"})
+@websocket_api.websocket_command({vol.Required("type"): "flashforge_test/entries"})
 @callback
 def ws_list_entries(
     hass: HomeAssistant,
@@ -127,7 +127,7 @@ def ws_list_entries(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/files/list",
+        vol.Required("type"): "flashforge_test/files/list",
         vol.Required("entry_id"): str,
     }
 )
@@ -181,7 +181,7 @@ async def ws_list_files(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/file/thumbnail",
+        vol.Required("type"): "flashforge_test/file/thumbnail",
         vol.Required("entry_id"): str,
         vol.Required("file_name"): str,
     }
@@ -233,7 +233,7 @@ def _find_file(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/job/prepare",
+        vol.Required("type"): "flashforge_test/job/prepare",
         vol.Required("entry_id"): str,
         vol.Required("file_name"): str,
     }
@@ -298,7 +298,7 @@ async def ws_prepare_job(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/job/start",
+        vol.Required("type"): "flashforge_test/job/start",
         vol.Required("entry_id"): str,
         vol.Required("file_name"): str,
         vol.Optional("leveling", default=False): bool,

@@ -160,6 +160,19 @@
   <h2>Installation</h2>
 </div>
 
+> [!WARNING]
+> **This branch is a side-by-side test copy.** It installs as **FlashForge 3D Printer (Test)** into `custom_components/flashforge_test`. Leave the existing `custom_components/flashforge` folder alone. Do not download this branch with the HACS entry that already tracks the normal integration, and do not point that entry at this repository: HACS would replace the copy that is already running.
+
+### Install this test copy by hand
+
+1. On the Home Assistant machine, open the config directory (the folder that contains `configuration.yaml`).
+2. Copy this repository's `custom_components/flashforge_test` folder to `config/custom_components/flashforge_test`. Copy the folder itself. Do not copy it inside the existing `flashforge` folder, and do not rename it.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration** and choose **FlashForge 3D Printer (Test)**. Add the printer again. Give it a name you will recognize, such as `FlashForge Test`, so its entities do not sit beside the original ones under the same name.
+5. The job card shows up in the card picker as **FlashForge Print Job (Test)** (`flashforge-test-job-card`). Dashboards that already use the original card keep using it.
+
+Removing the test copy later is deleting `custom_components/flashforge_test` and the **FlashForge 3D Printer (Test)** integration entry, then restarting. The original integration is a separate entry and stays.
+
 <div align="center">
 
 | Method | Steps |

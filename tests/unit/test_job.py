@@ -21,7 +21,7 @@ mock_homeassistant()
 
 from flashforge.models import FFGcodeFileEntry, FFGcodeToolData
 
-from custom_components.flashforge.job import (
+from custom_components.flashforge_test.job import (
     FALLBACK_COLOR,
     JobStartError,
     MaterialMatchingError,

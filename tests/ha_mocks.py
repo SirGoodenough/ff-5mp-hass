@@ -21,7 +21,7 @@ Usage:
     mock_homeassistant()
 
     # Now safe to import
-    from custom_components.flashforge.sensor import SENSORS
+    from custom_components.flashforge_test.sensor import SENSORS
 """
 import datetime
 import sys

@@ -28,7 +28,7 @@ from tests.ha_mocks import mock_homeassistant
 mock_homeassistant()
 sys.modules["voluptuous"] = MagicMock()
 
-from custom_components.flashforge.config_flow import (
+from custom_components.flashforge_test.config_flow import (
     FlashForgeResponseError,
     InvalidAuthError,
     UnsupportedPrinterError,
@@ -71,7 +71,7 @@ async def test_rejected_credentials_raise_invalid_auth():
     """The one case that really is a credential problem."""
     client = _client(detail={"pid": 41, "name": "Creator 5 Pro"}, product_ok=False)
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(InvalidAuthError):
             await validate_connection(Mock(), ENTRY)
 
@@ -86,7 +86,7 @@ async def test_unreadable_detail_is_not_reported_as_bad_credentials():
     """
     client = _client(detail=None)
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(ConnectionError) as excinfo:
             await validate_connection(Mock(), ENTRY)
 
@@ -100,7 +100,7 @@ async def test_unparseable_machine_info_is_not_reported_as_bad_credentials():
     """Same rule for the second /detail read, which parses into FFMachineInfo."""
     client = _client(detail={"pid": 41, "name": "Creator 5 Pro"}, machine_info=False)
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(ConnectionError) as excinfo:
             await validate_connection(Mock(), ENTRY)
 
@@ -115,7 +115,7 @@ def test_invalid_auth_is_caught_before_connection_error():
     failure and the new message would never be shown.
     """
     source = (
-        project_root / "custom_components" / "flashforge" / "config_flow.py"
+        project_root / "custom_components" / "flashforge_test" / "config_flow.py"
     ).read_text(encoding="utf-8")
 
     # Four flows handle these: user, manual, reauth, reconfigure.
@@ -137,7 +137,7 @@ def test_error_strings_exist_and_stop_blaming_the_credentials():
     (`invalid_response`), so each message can state its own cause plainly.
     """
     for name in ("strings.json", "translations/en.json"):
-        path = project_root / "custom_components" / "flashforge" / name
+        path = project_root / "custom_components" / "flashforge_test" / name
         errors = json.loads(path.read_text(encoding="utf-8"))["config"]["error"]
 
         for key in ("invalid_auth", "cannot_connect", "invalid_response"):
@@ -166,7 +166,7 @@ async def test_unreadable_response_propagates_as_its_own_error_type():
         get_raises=FlashForgeResponseError("chamberTemp out of range"),
     )
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(FlashForgeResponseError):
             await validate_connection(Mock(), ENTRY)
 
@@ -175,7 +175,7 @@ async def test_unreadable_response_propagates_as_its_own_error_type():
 def test_every_flow_maps_unreadable_responses_to_invalid_response():
     """All four flows (user, manual, reauth, reconfigure) must route it."""
     source = (
-        project_root / "custom_components" / "flashforge" / "config_flow.py"
+        project_root / "custom_components" / "flashforge_test" / "config_flow.py"
     ).read_text(encoding="utf-8")
 
     assert source.count('errors["base"] = "invalid_response"') == 4
@@ -204,7 +204,7 @@ async def test_supported_gate_reads_pid_before_validation():
         get_raises=FlashForgeResponseError("chamberTemp out of range"),
     )
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(FlashForgeResponseError):
             await validate_connection(Mock(), ENTRY)
 
@@ -218,6 +218,6 @@ async def test_unsupported_printer_still_wins_over_auth():
     """An unsupported model is reported as such, not as an auth failure."""
     client = _client(detail={"pid": 30, "name": "Adventurer 4"}, product_ok=False)
 
-    with patch("custom_components.flashforge.config_flow.FlashForgeClient", return_value=client):
+    with patch("custom_components.flashforge_test.config_flow.FlashForgeClient", return_value=client):
         with pytest.raises(UnsupportedPrinterError):
             await validate_connection(Mock(), ENTRY)

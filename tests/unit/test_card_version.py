@@ -19,7 +19,7 @@ import json
 import re
 from pathlib import Path
 
-COMPONENT = Path(__file__).parents[2] / "custom_components" / "flashforge"
+COMPONENT = Path(__file__).parents[2] / "custom_components" / "flashforge_test"
 
 
 def test_card_version_matches_manifest() -> None:

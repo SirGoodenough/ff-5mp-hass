@@ -10,10 +10,10 @@ AD5X and the 5M series too:
    :data:`MAX_UPLOAD_BYTES`, and ``flashforge.threemf.parse_3mf`` reads the
    tools and materials. The response has the same shape as ``job/prepare``, so
    the card reuses its matching dialog.
-2. **Start** - ``flashforge/upload/start`` re-validates the mapping against the
+2. **Start** - ``flashforge_test/upload/start`` re-validates the mapping against the
    live station report (the card is untrusted, exactly as for local starts),
    then sends the file with the per-model upload command.
-3. **Discard** - ``flashforge/upload/discard``, or the TTL, deletes the scratch
+3. **Discard** - ``flashforge_test/upload/discard``, or the TTL, deletes the scratch
    file when the user closes the dialog or walks away.
 
 Per-model dispatch mirrors FlashForgeUI and the standalone WebUI:
@@ -80,7 +80,7 @@ MAX_STAGED_UPLOADS = 8
 
 CHUNK_BYTES = 1024 * 1024
 
-STAGE_DIR_NAME = "flashforge-hass-uploads"
+STAGE_DIR_NAME = "flashforge-test-hass-uploads"
 
 _STORE_KEY = f"{DOMAIN}_upload_store"
 
@@ -548,13 +548,13 @@ async def async_upload_and_print(
 
 
 class FlashForgeUploadView(HomeAssistantView):
-    """``POST /api/flashforge/upload`` - multipart ``entry_id`` then ``file``.
+    """``POST /api/flashforge_test/upload`` - multipart ``entry_id`` then ``file``.
 
     Any logged-in user may upload, the same as starting a local print from the
     card. The file streams to disk; the request body is never read into memory.
     """
 
-    url = "/api/flashforge/upload"
+    url = "/api/flashforge_test/upload"
     name = "api:flashforge:upload"
     requires_auth = True
 
@@ -597,7 +597,7 @@ class FlashForgeUploadView(HomeAssistantView):
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/upload/start",
+        vol.Required("type"): "flashforge_test/upload/start",
         vol.Required("entry_id"): str,
         vol.Required("upload_id"): str,
         vol.Optional("leveling", default=False): bool,
@@ -692,7 +692,7 @@ async def ws_upload_start(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "flashforge/upload/discard",
+        vol.Required("type"): "flashforge_test/upload/discard",
         vol.Required("entry_id"): str,
         vol.Required("upload_id"): str,
     }

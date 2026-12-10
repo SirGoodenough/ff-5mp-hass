@@ -22,10 +22,10 @@ mock_homeassistant()
 
 from flashforge.threemf import PrinterFamily, parse_3mf
 
-from custom_components.flashforge import upload
-from custom_components.flashforge.const import DOMAIN
-from custom_components.flashforge.job import JobStartError
-from custom_components.flashforge.upload import (
+from custom_components.flashforge_test import upload
+from custom_components.flashforge_test.const import DOMAIN
+from custom_components.flashforge_test.job import JobStartError
+from custom_components.flashforge_test.upload import (
     PLAN_AD5X_STATION,
     PLAN_CREATOR5,
     PLAN_PLAIN,
@@ -573,7 +573,7 @@ async def test_library_exception_becomes_job_start_error(tmp_path):
 def start_msg(upload_id, mappings=None, **extra):
     return {
         "id": 7,
-        "type": "flashforge/upload/start",
+        "type": "flashforge_test/upload/start",
         "entry_id": ENTRY_ID,
         "upload_id": upload_id,
         "leveling": False,

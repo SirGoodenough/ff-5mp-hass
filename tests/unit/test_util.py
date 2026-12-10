@@ -16,7 +16,7 @@ sys.path.insert(0, str(project_root))
 from tests.ha_mocks import mock_homeassistant
 mock_homeassistant()
 
-from custom_components.flashforge.util import async_close_flashforge_client
+from custom_components.flashforge_test.util import async_close_flashforge_client
 
 
 @pytest.mark.unit

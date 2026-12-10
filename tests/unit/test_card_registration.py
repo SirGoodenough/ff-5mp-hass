@@ -11,7 +11,7 @@ debugging session on a real install (HA 2026.7.4, Firefox):
 
 * nothing is logged - `define()` succeeds, it just went to the wrong registry;
 * `window.customCards` still lists the card, because that lives on `window`;
-* `customElements.get("flashforge-job-card")` returns `undefined`;
+* `customElements.get("flashforge-test-job-card")` returns `undefined`;
 * the card picker does not offer it and dashboards using it show
   "custom element doesn't exist";
 * re-importing the very same file after boot works, and does *not* raise
@@ -29,7 +29,7 @@ from pathlib import Path
 CARD = (
     Path(__file__).parents[2]
     / "custom_components"
-    / "flashforge"
+    / "flashforge_test"
     / "frontend"
     / "ff-job-card.js"
 )

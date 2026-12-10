@@ -1,5 +1,5 @@
 {
-  "name": "FlashForge 3D Printer",
+  "name": "FlashForge 3D Printer (Test)",
   "render_readme": true,
   "homeassistant": "2025.1.0"
 }

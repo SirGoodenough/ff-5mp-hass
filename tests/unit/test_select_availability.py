@@ -13,7 +13,7 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge.select import SELECTS
+from custom_components.flashforge_test.select import SELECTS
 
 
 def _select_by_key(key: str):

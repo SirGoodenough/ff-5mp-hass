@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-COMPONENT = Path(__file__).parents[2] / "custom_components" / "flashforge"
+COMPONENT = Path(__file__).parents[2] / "custom_components" / "flashforge_test"
 HA_TRANSLATIONS = COMPONENT / "translations"
 CARD_TRANSLATIONS = COMPONENT / "frontend" / "translations"
 

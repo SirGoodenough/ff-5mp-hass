@@ -12,7 +12,7 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge import PLATFORMS
+from custom_components.flashforge_test import PLATFORMS
 from homeassistant.const import Platform
 
 

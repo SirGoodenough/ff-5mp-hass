@@ -72,7 +72,7 @@ def credentials_from_ha(config_dir: str) -> dict[str, str]:
         sys.exit(f"Could not read {store}: {err}")
 
     for entry in data.get("data", {}).get("entries", []):
-        if entry.get("domain") == "flashforge":
+        if entry.get("domain") == "flashforge_test":
             payload = entry["data"]
             return {
                 "ip": payload["ip_address"],

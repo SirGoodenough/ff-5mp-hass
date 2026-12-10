@@ -19,7 +19,7 @@ sys.path.insert(0, str(project_root))
 from tests.ha_mocks import mock_homeassistant
 mock_homeassistant()
 
-from custom_components.flashforge.sensor import SENSORS, _completion_time
+from custom_components.flashforge_test.sensor import SENSORS, _completion_time
 from flashforge.models import MachineState
 
 
@@ -33,7 +33,7 @@ def test_chamber_sensors_gate_on_the_sensor_not_the_model():
     from what was actually reported. Gating on `is_creator5` gave those units
     two entities pinned at 0 C.
     """
-    from custom_components.flashforge.sensor import CHAMBER_SENSORS
+    from custom_components.flashforge_test.sensor import CHAMBER_SENSORS
 
     chamberless_c5 = SimpleNamespace(
         is_creator5=True, is_creator5_pro=False, has_chamber_sensor=False

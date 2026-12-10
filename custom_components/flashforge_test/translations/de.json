@@ -2,14 +2,14 @@
   "config": {
     "step": {
       "user": {
-        "title": "FlashForge-Drucker einrichten",
+        "title": "FlashForge-Drucker einrichten (Test)",
         "description": "Wähle aus, wie der FlashForge-Drucker eingerichtet werden soll",
         "data": {
           "discovery_mode": "Einrichtungsart"
         }
       },
       "discovery": {
-        "title": "Suche nach FlashForge-Druckern",
+        "title": "Suche nach FlashForge-Druckern (Test)",
         "description": "Es wird im Netzwerk nach unterstützten Druckern im LAN-Modus gesucht ..."
       },
       "select_printer": {
@@ -37,14 +37,14 @@
         }
       },
       "reauth_confirm": {
-        "title": "FlashForge erneut authentifizieren",
+        "title": "FlashForge erneut authentifizieren (Test)",
         "description": "Der Check-Code für {name} wird nicht mehr akzeptiert. Gib den aktuellen Check-Code aus dem LAN-Modus-Bildschirm des Druckers ein.",
         "data": {
           "check_code": "Check-Code"
         }
       },
       "reconfigure": {
-        "title": "FlashForge neu konfigurieren",
+        "title": "FlashForge neu konfigurieren (Test)",
         "description": "Verbindungsdaten für {name} aktualisieren (Seriennummer: {serial}).",
         "data": {
           "ip_address": "IP-Adresse",
@@ -54,7 +54,7 @@
     },
     "error": {
       "cannot_connect": "Der Drucker war nicht erreichbar. Prüfe, ob die IP-Adresse stimmt, der Drucker eingeschaltet und der LAN-Modus aktiviert ist.",
-      "invalid_response": "Der Drucker hat geantwortet, aber diese Integration konnte die Antwort nicht lesen. Das ist kein Netzwerk- oder Zugangsdatenproblem, sondern ein Fehler in der Integration. Bitte melde ihn unter https://gitlab.com/GhostTypes/ff-5mp-hass/-/issues und füge das Home-Assistant-Protokoll mit aktivierter Debug-Protokollierung für custom_components.flashforge bei.",
+      "invalid_response": "Der Drucker hat geantwortet, aber diese Integration konnte die Antwort nicht lesen. Das ist kein Netzwerk- oder Zugangsdatenproblem, sondern ein Fehler in der Integration. Bitte melde ihn unter https://gitlab.com/GhostTypes/ff-5mp-hass/-/issues und füge das Home-Assistant-Protokoll mit aktivierter Debug-Protokollierung für custom_components.flashforge_test bei.",
       "invalid_auth": "Der Drucker hat Seriennummer oder Check-Code abgelehnt. Prüfe beides auf dem Display des Druckers (die Seriennummer enthält das Präfix SN).",
       "no_printers_found": "Keine FlashForge-Drucker im Netzwerk gefunden. Bitte die manuelle Einrichtung verwenden.",
       "unsupported_printers_found": "Diese Integration unterstützt nur die Modelle AD5X, Adventurer 5M, Adventurer 5M Pro, Creator 5 und Creator 5 Pro.",
@@ -72,7 +72,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "FlashForge-Optionen",
+        "title": "FlashForge-Optionen (Test)",
         "description": "Optionen für den FlashForge-Drucker einstellen",
         "data": {
           "scan_interval": "Abfrageintervall (Sekunden)",
@@ -297,7 +297,7 @@
   },
   "notifications": {
     "card_reload": {
-      "title": "Die FlashForge-Druckauftragskarte ist bereit",
+      "title": "Die FlashForge-Test-Druckauftragskarte ist bereit",
       "message": "Die Karte „FlashForge Print Job“ wurde soeben installiert oder aktualisiert. Lade diese Seite neu (Strg+R, auf dem Mac Cmd+R), damit sie geladen wird – bis dahin erscheint die Karte nicht in der Kartenauswahl und Dashboards, die sie bereits verwenden, zeigen einen Fehler. Das ist nur einmal pro Update nötig."
     }
   }

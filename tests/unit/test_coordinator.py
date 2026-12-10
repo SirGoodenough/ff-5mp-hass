@@ -14,7 +14,7 @@ from tests.ha_mocks import mock_homeassistant
 
 mock_homeassistant()
 
-from custom_components.flashforge.coordinator import FlashForgeDataUpdateCoordinator
+from custom_components.flashforge_test.coordinator import FlashForgeDataUpdateCoordinator
 from flashforge import FlashForgeResponseError
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
