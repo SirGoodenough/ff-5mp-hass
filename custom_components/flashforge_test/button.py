@@ -31,8 +31,8 @@ _LOGGER = logging.getLogger(__name__)
 TOOL_COUNT = 4
 RELEASE_TEMP_C = 200
 # The Creator 5 docks the mounted head once that nozzle has cooled to this
-# temperature, then sends the carriage home. Confirmed on a Creator 5 from a
-# normal print finish. Ending the job while the nozzle is still hot skips it.
+# temperature. Ending the job while the nozzle is still hot skips the dock.
+# A move after the dock makes the printer pick up tool 1 and show "pausing".
 DOCK_TEMP_C = 120
 # Two short moves stay under Klipper's usual single-extrude limit. 80 mm pulls
 # the tip back through a direct-drive hotend and past the drive gears, which
@@ -56,14 +56,12 @@ def release_tool_gcode(tool_number: int) -> str:
     nozzle temperature, but it has no tool-select and no extrude command, so
     the move has to be a short job.
 
-    Selecting ``T0`` at the end does not dock the head. On a real Creator 5,
-    Release tool 1 heated, retracted, turned the heater off, and then sat there
-    with the head still out, because the job finished while the nozzle was
-    still near 200 °C. A normal finish waits until that nozzle is at 120 °C.
-    The printer then puts the head in its dock and sends the carriage home.
-    ``M109`` does not wait while a nozzle is cooling, so the wait is
-    ``TEMPERATURE_WAIT``. The ``;end_gcode`` block is the one FlashForge's own
-    slicer profile ends a print with.
+    The file ends on the cooldown. On a Creator 5, Release tool 1 finished
+    while the nozzle was still hot and the head stayed out. Release tool 2
+    docked once the nozzle reached 120 °C. A carriage move after that dock
+    made the printer pick up tool 1 and show "pausing", so the file stops
+    there. ``M109`` does not wait while a nozzle is cooling, so the wait is
+    ``TEMPERATURE_WAIT``.
     """
     if tool_number < 1 or tool_number > TOOL_COUNT:
         raise ValueError(f"tool_number must be 1-{TOOL_COUNT}")
@@ -82,8 +80,6 @@ def release_tool_gcode(tool_number: int) -> str:
         f"{retracts}\n"
         f"M104 S0 T{index}\n"
         f"TEMPERATURE_WAIT SENSOR={_extruder_sensor(index)} MAXIMUM={DOCK_TEMP_C}\n"
-        ";end_gcode\n"
-        "G1 X150 Y150 F12000\n"
     )
 
 

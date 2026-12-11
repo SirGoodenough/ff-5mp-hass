@@ -34,9 +34,11 @@ def test_release_gcode_heats_retracts_and_waits_to_dock():
     gcode = release_tool_gcode(2)
     assert f"T1\nM109 S{RELEASE_TEMP_C} T1\n" in gcode
     assert gcode.count(f"G1 E-{RETRACT_SEGMENT_MM} F{RETRACT_FEED_MM_MIN}") == RETRACT_SEGMENTS
-    assert f"M104 S0 T1\nTEMPERATURE_WAIT SENSOR=extruder1 MAXIMUM={DOCK_TEMP_C}\n" in gcode
-    assert gcode.endswith(";end_gcode\nG1 X150 Y150 F12000\n")
+    assert gcode.endswith(
+        f"M104 S0 T1\nTEMPERATURE_WAIT SENSOR=extruder1 MAXIMUM={DOCK_TEMP_C}\n"
+    )
     assert "\nT0\n" not in gcode
+    assert ";end_gcode" not in gcode
 
 
 def test_release_gcode_tool_1_waits_on_the_first_extruder():
