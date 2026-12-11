@@ -40,6 +40,11 @@ DOCK_TEMP_C = 120
 RETRACT_SEGMENT_MM = 40
 RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
+# After the dock the file keeps the job alive this long. Ending the file is
+# what makes the Creator 5 pick up tool 1 and sit on "pausing". Home Assistant
+# cancels the job during this dwell, while the released head is already docked.
+RELEASE_HOLD_S = 90
+DOCK_SETTLE_S = 8
 
 
 def _extruder_sensor(index: int) -> str:
@@ -56,11 +61,12 @@ def release_tool_gcode(tool_number: int) -> str:
     nozzle temperature, but it has no tool-select and no extrude command, so
     the move has to be a short job.
 
-    The file ends on the cooldown. On a Creator 5, Release tool 1 finished
-    while the nozzle was still hot and the head stayed out. Release tool 2
-    docked once the nozzle reached 120 °C. A carriage move after that dock
-    made the printer pick up tool 1 and show "pausing", so the file stops
-    there. ``M109`` does not wait while a nozzle is cooling, so the wait is
+    On a Creator 5 the head stays out if the job ends while the nozzle is still
+    hot, and it docks once the nozzle reaches 120 °C. Letting the file end
+    after that dock makes the printer pick up tool 1 and show "pausing", with
+    no move to the middle of the bed in between. The file therefore dwells
+    after the cooldown so the job can be cancelled while the head is docked.
+    ``M109`` does not wait while a nozzle is cooling, so the wait is
     ``TEMPERATURE_WAIT``.
     """
     if tool_number < 1 or tool_number > TOOL_COUNT:
@@ -80,6 +86,7 @@ def release_tool_gcode(tool_number: int) -> str:
         f"{retracts}\n"
         f"M104 S0 T{index}\n"
         f"TEMPERATURE_WAIT SENSOR={_extruder_sensor(index)} MAXIMUM={DOCK_TEMP_C}\n"
+        f"G4 S{RELEASE_HOLD_S}\n"
     )
 
 
@@ -231,3 +238,54 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise HomeAssistantError(
                 f"The printer did not start the tool {tool_number} release."
             )
+        # The printer picks up tool 1 when this file ends. Cancel during the
+        # dwell at the end, after the nozzle has cooled and the head has docked.
+        self.hass.async_create_task(
+            self._cancel_release_after_dock(tool_number),
+            name=f"{DOMAIN} release tool {tool_number}",
+        )
+
+    async def _cancel_release_after_dock(self, tool_number: int) -> None:
+        """Cancel the release job once its nozzle has cooled back down."""
+        index = tool_number - 1
+        saw_hot = False
+        try:
+            for _ in range(150):
+                await asyncio.sleep(2)
+                try:
+                    info = await self._client.info.get()
+                except Exception:
+                    _LOGGER.debug(
+                        "Could not read the printer while watching the tool %s release",
+                        tool_number,
+                        exc_info=True,
+                    )
+                    continue
+                temps = getattr(info, "tool_temps", None) or []
+                if info is None or index >= len(temps):
+                    continue
+                current = float(getattr(temps[index], "current", 0) or 0)
+                if current >= RELEASE_TEMP_C - 40:
+                    saw_hot = True
+                if saw_hot and current <= DOCK_TEMP_C + 3:
+                    await asyncio.sleep(DOCK_SETTLE_S)
+                    cancelled = await self._client.job_control.cancel_print_job()
+                    if cancelled:
+                        _LOGGER.info(
+                            "Cancelled the tool %s release after the nozzle cooled to %.0f°C",
+                            tool_number,
+                            current,
+                        )
+                    else:
+                        _LOGGER.warning(
+                            "The tool %s release cooled, but the printer did not accept cancel",
+                            tool_number,
+                        )
+                    return
+            _LOGGER.warning(
+                "Did not cancel the tool %s release; its nozzle never cooled to %s°C",
+                tool_number,
+                DOCK_TEMP_C,
+            )
+        except Exception:
+            _LOGGER.exception("Watching the tool %s release failed", tool_number)
