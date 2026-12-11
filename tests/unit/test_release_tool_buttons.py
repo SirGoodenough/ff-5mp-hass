@@ -16,6 +16,7 @@ mock_homeassistant()
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.flashforge_test.button import (
+    DOCK_TEMP_C,
     RELEASE_TEMP_C,
     RETRACT_FEED_MM_MIN,
     RETRACT_SEGMENT_MM,
@@ -28,12 +29,21 @@ from custom_components.flashforge_test.const import DOMAIN
 from flashforge.models.responses import Creator5UploadParams
 
 
-def test_release_gcode_heats_retracts_and_returns_to_t0():
-    """Tool 2 on the screen is gcode T1, then the job selects T0."""
+def test_release_gcode_heats_retracts_and_waits_to_dock():
+    """Tool 2 on the screen is gcode T1. The job waits for 120C before it ends."""
     gcode = release_tool_gcode(2)
     assert f"T1\nM109 S{RELEASE_TEMP_C} T1\n" in gcode
     assert gcode.count(f"G1 E-{RETRACT_SEGMENT_MM} F{RETRACT_FEED_MM_MIN}") == RETRACT_SEGMENTS
-    assert gcode.endswith("M104 S0 T1\nT0\n")
+    assert f"M104 S0 T1\nTEMPERATURE_WAIT SENSOR=extruder1 MAXIMUM={DOCK_TEMP_C}\n" in gcode
+    assert gcode.endswith(";end_gcode\nG1 X150 Y150 F12000\n")
+    assert "\nT0\n" not in gcode
+
+
+def test_release_gcode_tool_1_waits_on_the_first_extruder():
+    """Screen tool 1 is Klipper's ``extruder``, not ``extruder0`` or ``extruder1``."""
+    gcode = release_tool_gcode(1)
+    assert f"TEMPERATURE_WAIT SENSOR=extruder MAXIMUM={DOCK_TEMP_C}\n" in gcode
+    assert "SENSOR=extruder1" not in gcode
 
 
 def test_release_gcode_rejects_a_tool_outside_1_to_4():

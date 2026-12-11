@@ -27,9 +27,13 @@ from .util import build_device_info
 _LOGGER = logging.getLogger(__name__)
 
 # Screen tools are 1-4. The firmware's gcode tools are T0-T3, so screen tool 1
-# is T0. "Back to 0" is that gcode tool: the job selects it after the retract.
+# is T0.
 TOOL_COUNT = 4
 RELEASE_TEMP_C = 200
+# The Creator 5 docks the mounted head once that nozzle has cooled to this
+# temperature, then sends the carriage home. Confirmed on a Creator 5 from a
+# normal print finish. Ending the job while the nozzle is still hot skips it.
+DOCK_TEMP_C = 120
 # Two short moves stay under Klipper's usual single-extrude limit. 80 mm pulls
 # the tip back through a direct-drive hotend and past the drive gears, which
 # is what lets the spool turn freely. It does not empty the tube to the spool.
@@ -38,12 +42,28 @@ RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
 
 
+def _extruder_sensor(index: int) -> str:
+    """Klipper heater name for gcode tool ``index`` (T0 is ``extruder``)."""
+    if index == 0:
+        return "extruder"
+    return f"extruder{index}"
+
+
 def release_tool_gcode(tool_number: int) -> str:
-    """G-code that unloads one Creator 5 tool and leaves T0 selected.
+    """G-code that unloads one Creator 5 tool and lets the printer dock it.
 
     ``tool_number`` is the screen number, 1-4. The Creator 5 HTTP API can set a
     nozzle temperature, but it has no tool-select and no extrude command, so
     the move has to be a short job.
+
+    Selecting ``T0`` at the end does not dock the head. On a real Creator 5,
+    Release tool 1 heated, retracted, turned the heater off, and then sat there
+    with the head still out, because the job finished while the nozzle was
+    still near 200 °C. A normal finish waits until that nozzle is at 120 °C.
+    The printer then puts the head in its dock and sends the carriage home.
+    ``M109`` does not wait while a nozzle is cooling, so the wait is
+    ``TEMPERATURE_WAIT``. The ``;end_gcode`` block is the one FlashForge's own
+    slicer profile ends a print with.
     """
     if tool_number < 1 or tool_number > TOOL_COUNT:
         raise ValueError(f"tool_number must be 1-{TOOL_COUNT}")
@@ -61,7 +81,9 @@ def release_tool_gcode(tool_number: int) -> str:
         f"M109 S{RELEASE_TEMP_C} T{index}\n"
         f"{retracts}\n"
         f"M104 S0 T{index}\n"
-        "T0\n"
+        f"TEMPERATURE_WAIT SENSOR={_extruder_sensor(index)} MAXIMUM={DOCK_TEMP_C}\n"
+        ";end_gcode\n"
+        "G1 X150 Y150 F12000\n"
     )
 
 
@@ -190,7 +212,7 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise ServiceValidationError(f"The printer is {state}. Wait until it is idle.")
 
     async def _release_tool(self, tool_number: int) -> None:
-        """Pick up one tool, heat it, back the filament out, then select T0."""
+        """Pick up one tool, heat it, back the filament out, then wait to dock."""
         self._require_idle()
         gcode = release_tool_gcode(tool_number)
         directory = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="ff-release-"))
