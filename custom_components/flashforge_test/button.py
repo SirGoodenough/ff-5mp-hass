@@ -37,11 +37,10 @@ RELEASE_TEMP_C = 200
 RETRACT_SEGMENT_MM = 40
 RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
-# The nozzle is still about 200 °C when the carriage reaches the middle. The
-# job then stays running and the nozzle does not cool, so there is no
-# temperature drop to wait for. The retract after the nozzle reaches
-# temperature is about 16 s, and the move to the middle follows it.
-SIT_AFTER_HOT_S = 40
+# 80 mm at 300 mm/min is 16 s. Cancel once that extract has finished. The
+# nozzle stays at the release temperature; this finish does not cool it
+# and does not travel to the middle of the bed.
+AFTER_EXTRACT_S = 20
 
 
 def release_tool_gcode(tool_number: int) -> str:
@@ -53,10 +52,10 @@ def release_tool_gcode(tool_number: int) -> str:
 
     A bare file docks the head and then picks up tool 1. A sliced file does not.
     Orca names the one filament (``; filament: 1`` is screen tool 1) and ends
-    with ``;end_gcode`` / ``G1 X150 Y150 E-1.2 F12000``. On a Creator 5 that
-    finish docks the head, moves to the middle, and leaves the job running.
-    Cancelling then shows the normal completed screen, and clearing the
-    platform dismisses it.
+    with ``;end_gcode``. The slicer's following move to the middle of the bed
+    is left out: on a Creator 5 that move keeps the hot tool out and the job
+    running. After the retract the file ends, and cancelling the still-running
+    job shows the normal completed screen. Clearing the platform dismisses it.
     """
     if tool_number < 1 or tool_number > TOOL_COUNT:
         raise ValueError(f"tool_number must be 1-{TOOL_COUNT}")
@@ -92,7 +91,6 @@ def release_tool_gcode(tool_number: int) -> str:
         ";TYPE:Custom\n"
         "; filament end gcode\n"
         ";end_gcode\n"
-        "G1 X150 Y150 E-1.2 F12000\n"
         "; EXECUTABLE_BLOCK_END\n"
     )
 
@@ -240,7 +238,7 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise ServiceValidationError(f"The printer is {state}. Wait until it is idle.")
 
     async def _release_tool(self, tool_number: int) -> None:
-        """Pick up one tool, heat it, back the filament out, then wait to dock."""
+        """Pick up one tool, heat it, and back the filament out."""
         self._require_idle()
         gcode = release_tool_gcode(tool_number)
         directory = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="ff-release-"))
@@ -263,16 +261,16 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise HomeAssistantError(
                 f"The printer did not start the tool {tool_number} release."
             )
-        # After the retract the carriage moves to the middle and the job stays
-        # running, with the nozzle still hot. Cancel turns that into the
-        # completed screen, and clear dismisses the screen.
+        # The retract is the last move. The job stays running with the nozzle
+        # still hot. Cancel turns that into the completed screen, and clear
+        # dismisses the screen.
         self.hass.async_create_task(
             self._finish_release(tool_number),
             name=f"{DOMAIN} finish release tool {tool_number}",
         )
 
     async def _finish_release(self, tool_number: int) -> None:
-        """Cancel a release after it has sat hot in the middle, then clear the screen."""
+        """Cancel a release once the extract has finished, then clear the screen."""
         index = tool_number - 1
         hot_since: float | None = None
         try:
@@ -289,11 +287,11 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
                     now = time.monotonic()
                     if hot_since is None:
                         hot_since = now
-                    elif now - hot_since >= SIT_AFTER_HOT_S:
+                    elif now - hot_since >= AFTER_EXTRACT_S:
                         cancelled = await self._client.job_control.cancel_print_job()
                         if not cancelled:
                             _LOGGER.warning(
-                                "The tool %s release is parked, but the printer did not accept cancel",
+                                "The tool %s release finished its extract, but the printer did not accept cancel",
                                 tool_number,
                             )
                         await self._clear_release_screen()

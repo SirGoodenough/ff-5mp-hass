@@ -34,11 +34,11 @@ def test_release_gcode_matches_a_sliced_single_filament_file():
     assert "; filament: 2\n" in gcode
     assert f"T1\nM109 S{RELEASE_TEMP_C} T1\n" in gcode
     assert gcode.count(f"G1 E-{RETRACT_SEGMENT_MM} F{RETRACT_FEED_MM_MIN}") == RETRACT_SEGMENTS
-    assert gcode.endswith(
-        ";end_gcode\nG1 X150 Y150 E-1.2 F12000\n; EXECUTABLE_BLOCK_END\n"
-    )
+    assert gcode.endswith(";end_gcode\n; EXECUTABLE_BLOCK_END\n")
+    assert "X150 Y150" not in gcode
     assert "\nT0\n" not in gcode
     assert "TEMPERATURE_WAIT" not in gcode
+    assert "M104 S0" not in gcode
 
 
 def test_release_gcode_tool_1_names_filament_1():
@@ -159,7 +159,7 @@ async def test_release_press_refuses_while_printing():
 @pytest.mark.unit
 @pytest.mark.asyncio
 async def test_release_cancels_after_sitting_hot_and_clears_the_screen(monkeypatch):
-    """The parked job is still at the release temperature. Cancel, then clear."""
+    """The extract is done and the nozzle is still hot. Cancel, then clear."""
     client = Mock()
     clock = {"t": 0.0}
     calls = {"n": 0}
