@@ -37,10 +37,11 @@ RELEASE_TEMP_C = 200
 RETRACT_SEGMENT_MM = 40
 RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
-# 80 mm at 300 mm/min is 16 s. Cancel once that extract has finished. The
-# nozzle stays at the release temperature; this finish does not cool it
-# and does not travel to the middle of the bed.
-AFTER_EXTRACT_S = 20
+# The cancel clock starts when the nozzle reaches temperature, before the
+# retract. 80 mm at 300 mm/min is 16 s on paper, and this printer is slower
+# than that. 45 s covers the retract, the extra time the machine takes, and
+# about 15 s after the filament has stopped.
+AFTER_EXTRACT_S = 45
 
 
 def release_tool_gcode(tool_number: int) -> str:

@@ -16,6 +16,7 @@ mock_homeassistant()
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.flashforge_test.button import (
+    AFTER_EXTRACT_S,
     RELEASE_TEMP_C,
     RETRACT_FEED_MM_MIN,
     RETRACT_SEGMENT_MM,
@@ -39,6 +40,8 @@ def test_release_gcode_matches_a_sliced_single_filament_file():
     assert "\nT0\n" not in gcode
     assert "TEMPERATURE_WAIT" not in gcode
     assert "M104 S0" not in gcode
+    # 80 mm at 300 mm/min is 16 s. Keep at least 5 s after that before cancelling.
+    assert AFTER_EXTRACT_S >= (RETRACT_SEGMENT_MM * RETRACT_SEGMENTS) / (RETRACT_FEED_MM_MIN / 60) + 5
 
 
 def test_release_gcode_tool_1_names_filament_1():
