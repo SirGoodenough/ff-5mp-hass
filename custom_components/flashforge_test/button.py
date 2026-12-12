@@ -36,6 +36,13 @@ RELEASE_TEMP_C = 200
 RETRACT_SEGMENT_MM = 40
 RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
+# The printer docks the head once it has cooled to this temperature, then
+# moves to the middle and leaves the job running. Cancel is what turns that
+# into the normal "print completed" screen.
+PARK_TEMP_C = 120
+# Time after the cooldown for the dock and the move to X150 Y150 to finish
+# before the job is cancelled.
+PARK_SETTLE_S = 20
 
 
 def release_tool_gcode(tool_number: int) -> str:
@@ -45,12 +52,12 @@ def release_tool_gcode(tool_number: int) -> str:
     nozzle temperature, but it has no tool-select and no extrude command, so
     the move has to be a short job.
 
-    A bare file docks the head at 120 °C and then picks up tool 1 and stays on
-    "pausing". A file sliced for this printer does not. Orca names the one
-    filament in the header (``; filament: 1`` is screen tool 1) and ends with
-    ``;end_gcode`` / ``G1 X150 Y150 E-1.2 F12000`` inside ``EXECUTABLE_BLOCK``.
-    The printer's own finish then cools that nozzle, docks it, and completes.
-    Cancelling the bare file does not skip the tool 1 grab.
+    A bare file docks the head and then picks up tool 1. A sliced file does not.
+    Orca names the one filament (``; filament: 1`` is screen tool 1) and ends
+    with ``;end_gcode`` / ``G1 X150 Y150 E-1.2 F12000``. On a Creator 5 that
+    finish docks the head, moves to the middle, and leaves the job running.
+    Cancelling then shows the normal completed screen, and clearing the
+    platform dismisses it.
     """
     if tool_number < 1 or tool_number > TOOL_COUNT:
         raise ValueError(f"tool_number must be 1-{TOOL_COUNT}")
@@ -89,6 +96,24 @@ def release_tool_gcode(tool_number: int) -> str:
         "G1 X150 Y150 E-1.2 F12000\n"
         "; EXECUTABLE_BLOCK_END\n"
     )
+
+
+def _state_value(info) -> str | None:
+    """Machine state as the lowercase string the printer reports."""
+    state = getattr(info, "machine_state", None)
+    value = getattr(state, "value", state)
+    return value if isinstance(value, str) else None
+
+
+def _tool_current(info, index: int) -> float | None:
+    """Current temperature of gcode tool ``index``, if the printer sent one."""
+    temps = getattr(info, "tool_temps", None) or []
+    if index >= len(temps):
+        return None
+    current = getattr(temps[index], "current", None)
+    if current is None:
+        return None
+    return float(current)
 
 
 def _is_creator5(client: FlashForgeClient) -> bool:
@@ -239,3 +264,73 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise HomeAssistantError(
                 f"The printer did not start the tool {tool_number} release."
             )
+        # The sliced ending docks the head and parks in the middle, then leaves
+        # the job running. Cancel turns that into the completed screen, and
+        # clear dismisses the screen.
+        self.hass.async_create_task(
+            self._finish_release(tool_number),
+            name=f"{DOMAIN} finish release tool {tool_number}",
+        )
+
+    async def _finish_release(self, tool_number: int) -> None:
+        """Cancel a release once the nozzle has cooled, then clear the screen."""
+        index = tool_number - 1
+        saw_hot = False
+        try:
+            for _ in range(180):
+                await asyncio.sleep(2)
+                info = await self._read_release_info()
+                if info is None:
+                    continue
+                state = _state_value(info)
+                current = _tool_current(info, index)
+                if current is not None and current >= RELEASE_TEMP_C - 40:
+                    saw_hot = True
+                if saw_hot and state in {"completed", "cancelled", "ready"}:
+                    await self._clear_release_screen()
+                    return
+                if (
+                    saw_hot
+                    and current is not None
+                    and current <= PARK_TEMP_C + 3
+                    and state in {"printing", "busy", "heating", "pausing", "paused"}
+                ):
+                    await asyncio.sleep(PARK_SETTLE_S)
+                    cancelled = await self._client.job_control.cancel_print_job()
+                    if not cancelled:
+                        _LOGGER.warning(
+                            "The tool %s release cooled, but the printer did not accept cancel",
+                            tool_number,
+                        )
+                    await self._clear_release_screen()
+                    return
+            _LOGGER.warning(
+                "Did not finish the tool %s release; its nozzle never cooled to %s°C",
+                tool_number,
+                PARK_TEMP_C,
+            )
+        except Exception:
+            _LOGGER.exception("Finishing the tool %s release failed", tool_number)
+
+    async def _read_release_info(self):
+        """Read the printer, or return None when this poll fails."""
+        try:
+            return await self._client.info.get()
+        except Exception:
+            _LOGGER.debug("Could not read the printer during a tool release", exc_info=True)
+            return None
+
+    async def _clear_release_screen(self) -> None:
+        """Dismiss the completed screen once the release job has left printing."""
+        for _ in range(30):
+            await asyncio.sleep(1)
+            info = await self._read_release_info()
+            if info is None:
+                continue
+            if _state_value(info) in {"completed", "cancelled", "ready"}:
+                await asyncio.sleep(1)
+                cleared = await self._client.job_control.clear_platform()
+                if not cleared:
+                    _LOGGER.warning("The printer did not clear the release screen")
+                return
+        _LOGGER.warning("The release job never reached the completed screen")

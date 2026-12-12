@@ -120,8 +120,12 @@ async def test_release_press_uploads_the_job_when_idle(tmp_path, monkeypatch):
     )
     await button_setup(hass, entry, added.extend)
     button = next(entity for entity in added if entity.entity_description.key == "release_tool_3")
+    button.hass = hass
 
     await button.async_press()
+
+    hass.async_create_task.assert_called_once()
+    hass.async_create_task.call_args.args[0].close()
 
     client.job_control.upload_file_creator5.assert_awaited_once()
     params = client.job_control.upload_file_creator5.await_args.args[0]
@@ -150,3 +154,41 @@ async def test_release_press_refuses_while_printing():
         await button.async_press()
 
     client.job_control.upload_file_creator5.assert_not_awaited()
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_release_cancels_after_the_nozzle_cools_and_clears_the_screen(monkeypatch):
+    """Once the nozzle has cooled, cancel the parked job and dismiss the screen."""
+    client = Mock()
+    snapshots = [
+        ("printing", 40.0),
+        ("printing", 190.0),
+        ("printing", 118.0),
+        ("printing", 100.0),
+        ("completed", 80.0),
+    ]
+
+    async def _get():
+        state, current = snapshots.pop(0)
+        info = Mock()
+        info.machine_state = Mock(value=state)
+        info.tool_temps = [Mock(current=25.0), Mock(current=25.0), Mock(current=current)]
+        return info
+
+    client.info.get = _get
+    client.job_control.cancel_print_job = AsyncMock(return_value=True)
+    client.job_control.clear_platform = AsyncMock(return_value=True)
+    hass, entry, _coordinator, added = _setup(client)
+    await button_setup(hass, entry, added.extend)
+    button = next(entity for entity in added if entity.entity_description.tool_number == 3)
+
+    async def _sleep(_seconds):
+        return None
+
+    monkeypatch.setattr("custom_components.flashforge_test.button.asyncio.sleep", _sleep)
+
+    await button._finish_release(3)
+
+    client.job_control.cancel_print_job.assert_awaited_once()
+    client.job_control.clear_platform.assert_awaited_once()
