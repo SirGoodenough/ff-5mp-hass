@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+import time
 from dataclasses import dataclass
 import logging
 from pathlib import Path
@@ -36,13 +37,11 @@ RELEASE_TEMP_C = 200
 RETRACT_SEGMENT_MM = 40
 RETRACT_SEGMENTS = 2
 RETRACT_FEED_MM_MIN = 300
-# The printer docks the head once it has cooled to this temperature, then
-# moves to the middle and leaves the job running. Cancel is what turns that
-# into the normal "print completed" screen.
-PARK_TEMP_C = 120
-# Time after the cooldown for the dock and the move to X150 Y150 to finish
-# before the job is cancelled.
-PARK_SETTLE_S = 20
+# The nozzle is still about 200 °C when the carriage reaches the middle. The
+# job then stays running and the nozzle does not cool, so there is no
+# temperature drop to wait for. The retract after the nozzle reaches
+# temperature is about 16 s, and the move to the middle follows it.
+SIT_AFTER_HOT_S = 40
 
 
 def release_tool_gcode(tool_number: int) -> str:
@@ -264,50 +263,50 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             raise HomeAssistantError(
                 f"The printer did not start the tool {tool_number} release."
             )
-        # The sliced ending docks the head and parks in the middle, then leaves
-        # the job running. Cancel turns that into the completed screen, and
-        # clear dismisses the screen.
+        # After the retract the carriage moves to the middle and the job stays
+        # running, with the nozzle still hot. Cancel turns that into the
+        # completed screen, and clear dismisses the screen.
         self.hass.async_create_task(
             self._finish_release(tool_number),
             name=f"{DOMAIN} finish release tool {tool_number}",
         )
 
     async def _finish_release(self, tool_number: int) -> None:
-        """Cancel a release once the nozzle has cooled, then clear the screen."""
+        """Cancel a release after it has sat hot in the middle, then clear the screen."""
         index = tool_number - 1
-        saw_hot = False
+        hot_since: float | None = None
         try:
-            for _ in range(180):
+            for _ in range(240):
                 await asyncio.sleep(2)
                 info = await self._read_release_info()
                 if info is None:
                     continue
                 state = _state_value(info)
                 current = _tool_current(info, index)
-                if current is not None and current >= RELEASE_TEMP_C - 40:
-                    saw_hot = True
-                if saw_hot and state in {"completed", "cancelled", "ready"}:
-                    await self._clear_release_screen()
-                    return
-                if (
-                    saw_hot
-                    and current is not None
-                    and current <= PARK_TEMP_C + 3
-                    and state in {"printing", "busy", "heating", "pausing", "paused"}
-                ):
-                    await asyncio.sleep(PARK_SETTLE_S)
-                    cancelled = await self._client.job_control.cancel_print_job()
-                    if not cancelled:
-                        _LOGGER.warning(
-                            "The tool %s release cooled, but the printer did not accept cancel",
-                            tool_number,
-                        )
+                running = state in {"printing", "busy", "heating", "pausing", "paused"}
+                hot = current is not None and current >= RELEASE_TEMP_C - 5
+                if hot and running:
+                    now = time.monotonic()
+                    if hot_since is None:
+                        hot_since = now
+                    elif now - hot_since >= SIT_AFTER_HOT_S:
+                        cancelled = await self._client.job_control.cancel_print_job()
+                        if not cancelled:
+                            _LOGGER.warning(
+                                "The tool %s release is parked, but the printer did not accept cancel",
+                                tool_number,
+                            )
+                        await self._clear_release_screen()
+                        return
+                elif not hot:
+                    hot_since = None
+                if hot_since is not None and state in {"completed", "cancelled"}:
                     await self._clear_release_screen()
                     return
             _LOGGER.warning(
-                "Did not finish the tool %s release; its nozzle never cooled to %s°C",
+                "Did not finish the tool %s release; the nozzle never stayed at %s°C",
                 tool_number,
-                PARK_TEMP_C,
+                RELEASE_TEMP_C,
             )
         except Exception:
             _LOGGER.exception("Finishing the tool %s release failed", tool_number)

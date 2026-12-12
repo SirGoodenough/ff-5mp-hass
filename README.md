@@ -326,7 +326,7 @@ Your printers, entities, dashboards, the job card and your automations stay as t
 
 </div>
 
-The four release buttons exist only on the Creator 5 and Creator 5 Pro. Each press starts a short print: that tool heats to 200 °C, the filament retracts 80 mm so the drive gears let go, and the nozzle turns off. The job is a short file in the same shape as a file sliced for this printer. It names that one tool as its filament and ends with the slicer's end block. The printer cools the nozzle, puts the head in its dock, and moves to the middle, but leaves the job running. Home Assistant then cancels the job, which brings up the normal completed screen, and clears that screen. The printer has to be idle. The retract does not pull the filament all the way back to the spool.
+The four release buttons exist only on the Creator 5 and Creator 5 Pro. Each press starts a short print: that tool heats to 200 °C, the filament retracts 80 mm so the drive gears let go, and the nozzle turns off. The job is a short file in the same shape as a file sliced for this printer. It names that one tool as its filament and ends with the slicer's end block. The printer then moves to the middle with the nozzle still hot and leaves the job running. Home Assistant waits for that pause, cancels the job, which brings up the normal completed screen, and clears that screen. The printer has to be idle. The retract does not pull the filament all the way back to the spool.
 
 
 

@@ -158,19 +158,20 @@ async def test_release_press_refuses_while_printing():
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_release_cancels_after_the_nozzle_cools_and_clears_the_screen(monkeypatch):
-    """Once the nozzle has cooled, cancel the parked job and dismiss the screen."""
+async def test_release_cancels_after_sitting_hot_and_clears_the_screen(monkeypatch):
+    """The parked job is still at the release temperature. Cancel, then clear."""
     client = Mock()
-    snapshots = [
-        ("printing", 40.0),
-        ("printing", 190.0),
-        ("printing", 118.0),
-        ("printing", 100.0),
-        ("completed", 80.0),
-    ]
+    clock = {"t": 0.0}
+    calls = {"n": 0}
 
     async def _get():
-        state, current = snapshots.pop(0)
+        calls["n"] += 1
+        if client.job_control.cancel_print_job.await_count:
+            state, current = "completed", 200.0
+        elif calls["n"] == 1:
+            state, current = "printing", 40.0
+        else:
+            state, current = "printing", 200.0
         info = Mock()
         info.machine_state = Mock(value=state)
         info.tool_temps = [Mock(current=25.0), Mock(current=25.0), Mock(current=current)]
@@ -183,10 +184,11 @@ async def test_release_cancels_after_the_nozzle_cools_and_clears_the_screen(monk
     await button_setup(hass, entry, added.extend)
     button = next(entity for entity in added if entity.entity_description.tool_number == 3)
 
-    async def _sleep(_seconds):
-        return None
+    async def _sleep(seconds):
+        clock["t"] += seconds
 
     monkeypatch.setattr("custom_components.flashforge_test.button.asyncio.sleep", _sleep)
+    monkeypatch.setattr("custom_components.flashforge_test.button.time.monotonic", lambda: clock["t"])
 
     await button._finish_release(3)
 
