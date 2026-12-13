@@ -274,21 +274,36 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
         """Cancel a release once the extract has finished, then clear the screen."""
         index = tool_number - 1
         hot_since: float | None = None
+        _LOGGER.info("Watching the tool %s release", tool_number)
         try:
             for _ in range(240):
                 await asyncio.sleep(2)
                 info = await self._read_release_info()
                 if info is None:
+                    _LOGGER.info("Tool %s release poll got no printer status", tool_number)
                     continue
                 state = _state_value(info)
                 current = _tool_current(info, index)
                 running = state in {"printing", "busy", "heating", "pausing", "paused"}
                 hot = current is not None and current >= RELEASE_TEMP_C - 5
+                now = time.monotonic()
+                hot_for = None if hot_since is None else round(now - hot_since, 1)
+                _LOGGER.info(
+                    "Tool %s release poll: state=%s temp=%s hot_for=%s",
+                    tool_number,
+                    state,
+                    None if current is None else round(current, 1),
+                    hot_for,
+                )
                 if hot and running:
-                    now = time.monotonic()
                     if hot_since is None:
                         hot_since = now
                     elif now - hot_since >= AFTER_EXTRACT_S:
+                        _LOGGER.info(
+                            "Cancelling the tool %s release after %.0fs at temperature",
+                            tool_number,
+                            now - hot_since,
+                        )
                         cancelled = await self._client.job_control.cancel_print_job()
                         if not cancelled:
                             _LOGGER.warning(
@@ -300,6 +315,11 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
                 elif not hot:
                     hot_since = None
                 if hot_since is not None and state in {"completed", "cancelled"}:
+                    _LOGGER.info(
+                        "Tool %s release reached %s before the timed cancel",
+                        tool_number,
+                        state,
+                    )
                     await self._clear_release_screen()
                     return
             _LOGGER.warning(
@@ -328,7 +348,9 @@ class FlashForgeButton(CoordinatorEntity[FlashForgeDataUpdateCoordinator], Butto
             if _state_value(info) in {"completed", "cancelled", "ready"}:
                 await asyncio.sleep(1)
                 cleared = await self._client.job_control.clear_platform()
-                if not cleared:
+                if cleared:
+                    _LOGGER.info("Cleared the tool release screen")
+                else:
                     _LOGGER.warning("The printer did not clear the release screen")
                 return
         _LOGGER.warning("The release job never reached the completed screen")
